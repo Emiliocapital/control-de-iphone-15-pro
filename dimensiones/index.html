@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>De 0 a 11 dimensiones</title>
+<meta name="claude:search" content="Simulador 3D interactivo en español sobre las dimensiones. Permite subir de un punto a un hipercubo de 11 dimensiones, ver el tiempo como dimensión con planetas y gravedad, y acercarse a dimensiones enrolladas tipo Calabi-Yau. Aspecto de latón y vidrio sobre verde petróleo. También: hypercube, tesseract, worldlines, string theory visualizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b3336;--deep:#062326;--ink:#fdf3e0;--soft:#b9d0c8;--brass:#f0bd6a;--line:#3b6b6b}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Jost,system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#top{position:absolute;z-index:1;left:max(3vw,16px);right:max(3vw,16px);top:14px;pointer-events:none}
+#stage::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:130px;background:linear-gradient(#0b3336e6 45%,#0b333600);pointer-events:none}
+h1{margin:0;font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:600}
+#num{margin:4px 0 0;color:var(--soft);font-size:16px}
+#panel{background:var(--deep);padding:12px max(3vw,16px) 14px;max-height:56vh;overflow-y:auto}
+#say{margin:0 0 10px;max-width:75ch;min-height:4.4em}#say b{font-weight:600;color:var(--brass)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:22px;background:none;color:var(--ink);font:500 16px Jost,system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:var(--deep)}
+#dims{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:10px 0 0}
+#dims button{padding:0;border-radius:10px;border-color:var(--c)}#dims button[aria-pressed=true]{background:var(--c)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px;margin-top:8px}
+label{font-weight:500;font-size:16px}input{display:block;width:100%;height:36px;margin:0;accent-color:var(--brass)}
+[hidden]{display:none!important}
+@media(max-width:600px){#dims{grid-template-columns:repeat(6,minmax(0,1fr))}#say{font-size:16px;min-height:6em}button{padding:6px 12px}}
+</style></head><body>
+<div id="stage"><div id="top"><h1 id="name">De 0 a 11 dimensiones</h1><p id="num">Cargando el motor 3D…</p></div></div>
+<div id="panel">
+<p id="say">Un recorrido por las dimensiones comprobadas, las propuestas por la física y las que existen en matemáticas.</p>
+<div class="row" id="modes"></div><div id="dims"></div>
+<div id="sl"><label for="a"><span id="an"></span><input id="a" type="range" min="0" max="1000"></label><label for="b"><span id="bn"></span><input id="b" type="range" min="0" max="1000"></label></div>
+<div class="row"><button id="play">Pausa</button><button id="home">Centrar la vista</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>{
+const $=i=>document.getElementById(i),T=window.THREE;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HUE=['#fdf3e0','#f0bd6a','#ee7f5b','#e4576b','#6fd6c4','#79b8f0','#b99af0','#f29ccb','#a9d86e','#ffd84d','#55c2e0','#ff9d6e'];
+const DIM=[
+['Un punto','No tiene largo, ancho ni alto. Solo una posición.'],
+['Una línea','<b>Comprobada.</b> Arrastras el punto y aparece el largo. Solo puedes ir hacia delante o hacia atrás.'],
+['Un cuadrado','<b>Comprobada.</b> Arrastras la línea y aparece el ancho. Así es una hoja de papel ideal.'],
+['Un cubo','<b>Comprobada.</b> Arrastras el cuadrado y aparece el fondo. Este es el espacio en el que vives.'],
+['Un hipercubo','<b>Solo matemática como espacio.</b> La cuarta dimensión comprobada es el tiempo: mírala en «El tiempo». Aquí ves la sombra de un cubo con cuatro direcciones.'],
+['Cinco dimensiones','<b>Propuesta sin confirmar.</b> En los años veinte, Kaluza y Klein usaron una quinta dimensión para unir la gravedad y el electromagnetismo.'],
+['Seis dimensiones','<b>Propuesta sin confirmar.</b> Son las que las supercuerdas necesitan esconder. Mira una forma posible en «Enrolladas».'],
+['Siete dimensiones','<b>Propuesta sin confirmar.</b> La teoría M tiene 11: si quitas las cuatro que conocemos, quedan siete por esconder.'],
+['Ocho dimensiones','<b>Matemática.</b> En 2016, Maryna Viazovska demostró cuál es la forma más compacta de acomodar esferas en ocho dimensiones.'],
+['Nueve dimensiones','<b>Propuesta sin confirmar.</b> Son las direcciones de espacio de las supercuerdas. Con el tiempo suman diez.'],
+['Diez dimensiones','<b>Propuesta sin confirmar.</b> Es el total de las supercuerdas: nueve de espacio y una de tiempo. Aquí se dibujan todas como espacio.'],
+['Once dimensiones','<b>Propuesta sin confirmar.</b> Es el total de la teoría M. En matemáticas puedes seguir sin límite; aquí paramos para que tu pantalla pueda dibujarlo.']];
+const S={mode:'dims',n:4,a:.35,b:.35,m:.5,t:.45,z:.75,y:.15,play:!calm};
+const MODES={dims:'De 0 a 11',time:'El tiempo',curl:'Enrolladas'};
+const KEYS={dims:['a','b'],time:['t','m'],curl:['z','y']};
+const LAB={dims:['Giro en las dimensiones extra','Grosor'],time:['Momento: del pasado al futuro','Masa de la estrella'],curl:['Acercamiento al espacio','Giro en 4D de la forma']};
+
+function start(saved){
+  for(const k in S)if(typeof saved[k]===typeof S[k])S[k]=saved[k];
+  let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('num').textContent='Tu navegador no pudo abrir la vista 3D.';return}
+  const stage=$('stage'),el=R.domElement;stage.prepend(el);
+  let ratio=Math.min(devicePixelRatio,2);
+  const C=c=>new T.Color(c).convertSRGBToLinear(),V3=(x,y,z)=>new T.Vector3(x,y,z);
+  const scene=new T.Scene();scene.background=C('#0b3336');scene.fog=new T.Fog(scene.background,30,75);
+  const cam=new T.PerspectiveCamera(40,1,.05,200),orbit=new T.OrbitControls(cam,el);
+  Object.assign(orbit,{enableDamping:true,enablePan:false,minDistance:2,maxDistance:60});
+  // Estudio de luces: paneles brillantes que se reflejan en el metal
+  {const s=new T.Scene();s.background=C('#1c5558');const p=(c,i,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:C(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  p('#fff1d6',7,5,3,0,6,2);p('#ffb98a',4,2,6,-7,1,2);p('#9fe8ff',4,2,6,7,2,-1);p('#ffffff',3,6,1,0,1,8);
+  const g=new T.PMREMGenerator(R);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
+  const key=new T.DirectionalLight('#fff0d8',1.6);key.position.set(4,8,6);scene.add(key);
+  const metal=(c,o)=>new T.MeshStandardMaterial({color:C(c),metalness:.85,roughness:.24,...o});
+  const worlds={dims:new T.Group(),time:new T.Group(),curl:new T.Group()};for(const k in worlds)scene.add(worlds[k]);
+
+  // ===== 1. Hipercubo de n dimensiones =====
+  const N=11,W1=worlds.dims,SMALL=8;
+  const rods=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,12),metal('#ffffff',{metalness:.55}),1024),nodes=new T.InstancedMesh(new T.SphereGeometry(1,24,16),metal('#f0bd6a'),2048);
+  rods.setColorAt(0,C('#fff'));rods.frustumCulled=nodes.frustumCulled=false;W1.add(rods,nodes);
+  const wire=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false}));
+  const glass=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color:C('#8fdccf'),transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false,metalness:.1,roughness:.1}));
+  wire.frustumCulled=glass.frustumCulled=false;W1.add(wire,glass);
+  let E=[],Fc=[],built=-1,cur=S.n;const P=new Float32Array(2048*3);
+  function build(n){
+    built=n;E=[];Fc=[];const c=1<<n;
+    for(let k=0;k<n;k++)for(let v=0;v<c;v++)if(!(v>>k&1))E.push([v,v|1<<k,k]);
+    if(n>1&&n<6)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let v=0;v<c;v++)if(!(v>>i&1)&&!(v>>j&1))Fc.push([v,v|1<<i,v|1<<i|1<<j,v|1<<j]);
+    const big=n>SMALL;rods.visible=!big;wire.visible=big;glass.visible=Fc.length>0;
+    if(!big)E.forEach((e,i)=>rods.setColorAt(i,C(HUE[e[2]+1]))),rods.instanceColor.needsUpdate=true;
+    const g=(o,len)=>{o.geometry.dispose();o.geometry=new T.BufferGeometry();o.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(len*3),3))};
+    if(big){g(wire,E.length*2);const k=new Float32Array(E.length*6);E.forEach((e,i)=>{const q=C(HUE[e[2]+1]);for(let j=0;j<2;j++)k.set([q.r,q.g,q.b],i*6+j*3)});wire.geometry.setAttribute('color',new T.BufferAttribute(k,3));wire.material.opacity=[.16,.075,.034][n-9]}
+    if(Fc.length){g(glass,Fc.length*4);const ix=[];Fc.forEach((_,i)=>ix.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3));glass.geometry.setIndex(ix)}
+  }
+  const M=new T.Matrix4(),Q=new T.Quaternion(),Q0=new T.Quaternion(),UP=V3(0,1,0),va=V3(),vb=V3(),vd=V3(),vs=V3();
+  function drawDims(){
+    const n=Math.ceil(cur-1e-4);if(n!==built)build(n);
+    const grow=[...Array(N)].map((_,k)=>{const x=Math.min(1,Math.max(0,cur-k));return x*x*(3-2*x)});
+    // B[k]: hacia dónde apunta el eje k tras girar en n dimensiones
+    const B=[...Array(n)].map((_,k)=>{const v=new Float32Array(N);v[k]=1;return v});
+    const rot=(i,j,a)=>{const c=Math.cos(a),s=Math.sin(a);for(const v of B){const x=v[i],y=v[j];v[i]=c*x-s*y;v[j]=s*x+c*y}},th=S.a*Math.PI*2;
+    for(let k=3;k<n;k++){const g=grow[k];if(k>3)rot(3,k,g*(.5+th*(k%2?1:-1)));rot(k%3,k,g*(k===3?th:.75+k*.37+th*(k%2?-1:1)))}
+    const sz=1.75/Math.sqrt(Math.max(1,grow.reduce((a,b)=>a+b*b,0))),c=1<<n;
+    const G=B.map((v,k)=>[v[0],v[1],v[2],v[3]].map(x=>x*sz*grow[k]*(k<n?1:0)));
+    for(let v=0;v<c;v++){let x=0,y=0,z=0,w=0;for(let k=0;k<n;k++){const s=v>>k&1?1:-1,g=G[k];x+=s*g[0];y+=s*g[1];z+=s*g[2];w+=s*g[3]}const f=3.6/(3.6-w);P[v*3]=x*f;P[v*3+1]=y*f;P[v*3+2]=z*f}
+    const th2=.4+S.b*1.7,r=(n>6?.011:.024)*th2,q=(n<1?.3:n>8?.016:n>6?.026:.075)*th2;
+    for(let v=0;v<c;v++)nodes.setMatrixAt(v,M.compose(va.fromArray(P,v*3),Q0,vs.set(q,q,q)));nodes.count=c;nodes.instanceMatrix.needsUpdate=true;
+    if(n>SMALL){const a=wire.geometry.attributes.position;E.forEach(([i,j],k)=>{for(let d=0;d<3;d++){a.array[k*6+d]=P[i*3+d];a.array[k*6+3+d]=P[j*3+d]}});a.needsUpdate=true}
+    else{E.forEach(([i,j],k)=>{va.fromArray(P,i*3);vb.fromArray(P,j*3);vd.subVectors(vb,va);const L=vd.length();Q.setFromUnitVectors(UP,L>1e-6?vd.divideScalar(L):UP);rods.setMatrixAt(k,M.compose(va.add(vb).multiplyScalar(.5),Q,vs.set(r,Math.max(L,1e-5),r)))});rods.count=E.length;rods.instanceMatrix.needsUpdate=true}
+    if(Fc.length){const a=glass.geometry.attributes.position;Fc.forEach((f,k)=>f.forEach((v,j)=>{for(let d=0;d<3;d++)a.array[(k*4+j)*3+d]=P[v*3+d]}));a.needsUpdate=true;glass.geometry.computeVertexNormals()}
+  }
+
+  // ===== 2. El tiempo: motor de gravedad (Verlet) y líneas de mundo =====
+  const W2=worlds.time,HT=5.2,STEPS=480,BODY=[['#ffcf70',0,.3],['#ee7f5b',.85,.09],['#6fd6c4',1.45,.13],['#79b8f0',2.15,.11]];let paths=[];
+  const bodies=BODY.map(([c,,r],i)=>{const m=new T.Mesh(new T.SphereGeometry(r,40,28),i?metal(c,{metalness:.3,roughness:.35}):new T.MeshBasicMaterial({color:C(c).multiplyScalar(2.2)}));W2.add(m);return m});
+  const lines=BODY.map(([c],i)=>[0,1].map(f=>{const m=new T.Mesh(new T.BufferGeometry(),f?new T.MeshBasicMaterial({color:C(c),transparent:true,opacity:.2,depthWrite:false}):metal(c,{metalness:.4,roughness:.3,emissive:C(c),emissiveIntensity:.35}));m.frustumCulled=false;W2.add(m);return m}));
+  const now=new T.Mesh(new T.CylinderGeometry(3,3,.02,96),new T.MeshStandardMaterial({color:C('#bff3ea'),transparent:true,opacity:.16,depthWrite:false,metalness:.2,roughness:.1})),hoop=new T.Mesh(new T.TorusGeometry(3,.025,12,120),metal('#f0bd6a'));hoop.rotation.x=Math.PI/2;W2.add(now,hoop);
+  let mass=-1;
+  function simulate(){
+    mass=S.m;const mu=.35+S.m*1.3,dt=.004,sub=9;
+    paths=BODY.map(([,r],i)=>{
+      const p=[];let x=r*Math.cos(i*2),z=r*Math.sin(i*2),s=r?Math.sqrt(1/r):0,vx=-s*Math.sin(i*2),vz=s*Math.cos(i*2);
+      const acc=()=>{const d=Math.max(.05,Math.hypot(x,z))**3;return[-mu*x/d,-mu*z/d]};let[ax,az]=r?acc():[0,0];
+      for(let k=0;k<=STEPS;k++){p.push(V3(x,(k/STEPS-.5)*HT,z));if(r)for(let j=0;j<sub;j++){vx+=ax*dt/2;vz+=az*dt/2;x+=vx*dt;z+=vz*dt;[ax,az]=acc();vx+=ax*dt/2;vz+=az*dt/2}}
+      return p});
+    paths.forEach((p,i)=>{
+      // Tubo propio: cada anillo es un instante, así se puede cortar justo en «ahora»
+      const K=8,rad=i?.028:.05,pos=[],nor=[],ix=[];p.forEach((c,k)=>{for(let j=0;j<K;j++){const a=j/K*Math.PI*2,u=p[Math.min(k+1,STEPS)].clone().sub(p[Math.max(k-1,0)]).normalize(),s=V3(0,0,1).cross(u).normalize(),t=u.cross(s),d=s.multiplyScalar(Math.cos(a)).add(t.multiplyScalar(Math.sin(a)));nor.push(d.x,d.y,d.z);pos.push(c.x+d.x*rad,c.y+d.y*rad,c.z+d.z*rad);if(k<STEPS){const A=k*K+j,B=k*K+(j+1)%K;ix.push(A,B,A+K,B,B+K,A+K)}}});
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setIndex(ix);
+      lines[i].forEach(m=>{m.geometry.dispose();m.geometry=g.clone();m.material.side=T.DoubleSide})});
+  }
+  function drawTime(){
+    if(mass!==S.m)simulate();const f=S.t*STEPS,k=Math.min(STEPS-1,Math.floor(f)),I=48,far=V3();
+    paths.forEach((p,i)=>{bodies[i].position.lerpVectors(p[k],p[k+1],f-k);bodies[i].visible=lines[i][0].visible=lines[i][1].visible=true;lines[i][0].geometry.setDrawRange(0,k*I);lines[i][1].geometry.setDrawRange(k*I,1e9)});
+    now.position.y=hoop.position.y=(S.t-.5)*HT;
+  }
+
+  // ===== 3. Dimensiones enrolladas: superficie de Calabi-Yau (quíntica) =====
+  const W3=worlds.curl,CY=(res)=>{
+    const z=[],col=[],ix=[],n=5,pow=(a,b,k)=>{const r=Math.hypot(a,b)**(2/n),t=Math.atan2(b,a)*2/n+2*Math.PI*k/n;return[r*Math.cos(t),r*Math.sin(t)]};
+    for(let k1=0;k1<n;k1++)for(let k2=0;k2<n;k2++){const o=z.length/4,c=C(HUE[1+(k1+k2)%5]).lerp(C('#fdf3e0'),.12*k1);
+      for(let i=0;i<=res;i++)for(let j=0;j<=res;j++){const x=i/res*Math.PI/2,y=(j/res*2-1);
+        z.push(...pow(Math.cos(x)*Math.cosh(y),-Math.sin(x)*Math.sinh(y),k1),...pow(Math.sin(x)*Math.cosh(y),Math.cos(x)*Math.sinh(y),k2));col.push(c.r,c.g,c.b);
+        if(i<res&&j<res){const a=o+i*(res+1)+j,b=a+res+1;ix.push(a,b,a+1,b,b+1,a+1)}}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(z.length/4*3),3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);
+    return{g,set(a){const p=g.attributes.position,c=Math.cos(a),s=Math.sin(a);for(let i=0,j=0;i<z.length;i+=4,j+=3){p.array[j]=z[i]*.72;p.array[j+1]=(c*z[i+1]+s*z[i+3])*.72;p.array[j+2]=z[i+2]*.72}p.needsUpdate=true;g.computeVertexNormals()}}};
+  const hi=CY(18),lo=CY(6),cyM=new T.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.26,side:T.DoubleSide});
+  const heart=new T.Mesh(hi.g,cyM),G=7,CELL=4.6,swarm=new T.InstancedMesh(lo.g,cyM,(2*G+1)**2-1);heart.frustumCulled=swarm.frustumCulled=false;W3.add(heart,swarm);
+  const GR=30,grid=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:C('#b98a45')}),(2*GR+1)*2);grid.frustumCulled=false;W3.add(grid);
+  let shape=-1;
+  function drawCurl(){
+    if(shape!==S.y){shape=S.y;hi.set(S.y*Math.PI*2);lo.set(S.y*Math.PI*2)}
+    const s=Math.min(1,Math.max(0,(S.z-.12)/.55))**1.5;const e=cam.position.length()*.0022,len=2*GR*CELL;
+    for(let i=-GR,q=0;i<=GR;i++){grid.setMatrixAt(q++,M.compose(va.set(0,0,i*CELL),Q0,vs.set(len,e,e)));grid.setMatrixAt(q++,M.compose(va.set(i*CELL,0,0),Q0,vs.set(e,e,len)))}grid.instanceMatrix.needsUpdate=true;
+    heart.scale.setScalar(Math.max(s,1e-4));let k=0;
+    for(let i=-G;i<=G;i++)for(let j=-G;j<=G;j++)if(i||j)swarm.setMatrixAt(k++,M.compose(va.set(i*CELL,0,j*CELL),Q0,vs.setScalar(Math.max(s,1e-4))));swarm.instanceMatrix.needsUpdate=true;
+  }
+  const zoomDist=()=>34*Math.pow(3.9/34,S.z)*fit();
+
+  // ===== Posproceso: resplandor, tono de película y viñeta =====
+  const gl2=R.capabilities.isWebGL2,half=gl2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float'));
+  const opt={minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat,type:half?T.HalfFloatType:T.UnsignedByteType};
+  const comp=new T.EffectComposer(R,gl2?new T.WebGLMultisampleRenderTarget(8,8,opt):new T.WebGLRenderTarget(8,8,opt));
+  comp.addPass(new T.RenderPass(scene,cam));const bloom=new T.UnrealBloomPass(new T.Vector2(8,8),.42,.55,.82);comp.addPass(bloom);
+  comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 u;void main(){vec3 c=texture2D(tDiffuse,u).rgb;c*=1.-.45*dot(u-.5,u-.5);c=max(c,0.);c=mix(c,(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),smoothstep(.15,.9,max(c.r,max(c.g,c.b))));gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}'}));
+
+  const fit=()=>cam.aspect<.8?1.45:cam.aspect<1.15?1.2:1;
+  function home(){
+    const d={dims:[2.6,1.7,5.2],time:[5.2,3.1,7.2],curl:[.62,.5,.8]}[S.mode],v=V3(...d);
+    if(S.mode==='curl')v.setLength(zoomDist());else v.multiplyScalar(fit());
+    orbit.target.set(0,S.mode==='dims'?.15:0,0);cam.position.copy(v);orbit.update();dirty=3;
+  }
+  let dirty=3,last=0,slow=0;
+  const put=(id,t,html)=>{const e=$(id);if(e._t!==t){e._t=t;html?e.innerHTML=t:e.textContent=t}};
+  function words(){
+    if(S.mode==='dims'){const n=S.n,v=2**n,e=n?n*2**(n-1):0,f=x=>x.toLocaleString('es-MX');put('name',DIM[n][0]);put('num',`${n} ${n===1?'dimensión':'dimensiones'}, ${f(v)} ${v===1?'vértice':'vértices'}, ${f(e)} ${e===1?'arista':'aristas'}`);put('say',DIM[n][1],1)}
+    else if(S.mode==='time'){put('name','El tiempo');put('num','La cuarta dimensión comprobada');put('say','<b>Comprobada.</b> Hacia arriba está el futuro. El disco es tu «ahora», y el rastro de cada planeta es su historia completa. '+(S.m<.115?'Con tan poca masa, la estrella no los retiene y los planetas escapan.':S.m>.75?'Con más masa, las órbitas se cierran y se estiran.':'Cambia la masa y la gravedad recalcula todas las órbitas.'),1)}
+    else{put('name','Dimensiones enrolladas');put('num',S.z<.3?'De lejos, el espacio parece liso':S.z<.7?'Más cerca, aparece algo en cada punto':'Una forma de Calabi-Yau en cada punto');put('say','<b>Propuesta sin confirmar.</b> En las supercuerdas, seis dimensiones estarían enrolladas en cada punto del espacio, quizá cerca de 10⁻³⁵ metros. Ves un corte de dos dimensiones de una forma así, muy ampliado.',1)}
+  }
+  function ui(){
+    document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.mode));
+    document.querySelectorAll('#dims button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===S.n));
+    $('dims').hidden=S.mode!=='dims';['a','b'].forEach((i,k)=>{$(i+'n').textContent=LAB[S.mode][k];$(i).value=S[KEYS[S.mode][k]]*1000});
+    $('play').textContent=S.play?'Pausa':'Reproducir';for(const k in worlds)worlds[k].visible=k===S.mode;words();dirty=3;
+  }
+  $('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');
+  $('dims').innerHTML=HUE.map((c,i)=>`<button data-k="${i}" style="--c:${c}" aria-label="${i} dimensiones">${i}</button>`).join('');
+  $('modes').onclick=e=>{const k=e.target.dataset.k;if(k){S.mode=k;ui();home()}};
+  $('dims').onclick=e=>{const k=e.target.dataset.k;if(k!=null){S.n=+k;if(calm)cur=S.n;ui()}};
+  ['a','b'].forEach((i,k)=>$(i).oninput=e=>{const q=KEYS[S.mode][k];S[q]=e.target.value/1000;if(!k&&S.mode!=='curl'||q==='y'){S.play=false;$('play').textContent='Reproducir'}if(q==='z')cam.position.setLength(zoomDist());words();dirty=3});
+  $('play').onclick=()=>{S.play=!S.play;ui()};$('home').onclick=home;orbit.addEventListener('change',()=>dirty=Math.max(dirty,2));
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setPixelRatio(ratio);R.setSize(w,h,false);comp.setPixelRatio(ratio);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=3};
+  const ro=new ResizeObserver(size);ro.observe(stage);size();ui();home();
+  function loop(t){
+    const raw=(t-last)/1000,dt=Math.min(.05,raw);last=t;
+    if(S.play){const q={dims:'a',time:'t',curl:'y'}[S.mode];if(!(S.mode==='dims'&&S.n<4)){S[q]=(S[q]+dt/{dims:26,time:16,curl:40}[S.mode])%1;$(S.mode==='curl'?'b':'a').value=S[q]*1000;dirty=2}
+      slow=raw>.034&&raw<.5?slow+1:Math.max(0,slow-1);if(slow>45&&ratio>1){ratio=1;slow=0;size()}}
+    if(cur!==S.n){const d=S.n-cur,s=dt*Math.max(1.1,Math.abs(d)*1.3);cur=Math.abs(d)<=s?S.n:cur+Math.sign(d)*s;dirty=2}
+    orbit.update();const D=cam.position.length();scene.fog.near=S.mode==='curl'?D*1.02:60;scene.fog.far=S.mode==='curl'?D*2.1+2:120;
+    if(dirty){dirty--;({dims:drawDims,time:drawTime,curl:drawCurl})[S.mode]();bloom.strength=S.mode==='time'?.6:.32;comp.render()}
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);window.claude?.hot?.snapshot(()=>({...S}));
+}
+if(!T||!T.UnrealBloomPass||!T.OrbitControls)$('num').textContent='No se pudo cargar el motor 3D. Revisa tu conexión y recarga.';
+else window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d||{})):start(window.claude?.hot?.data??{});
+}</script></body></html>
