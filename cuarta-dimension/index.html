@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Cuarta dimensión en casa</title>
+<meta name="claude:search" content="Simulador interactivo en español de la cuarta dimensión espacial. Una sala en 3D donde un hipercubo u otra figura 4D atraviesa el cuarto, una pelota sale de una caja cerrada y se ve la sombra de un teseracto. Se controla con botones y deslizadores. Colores coral y ciruela. También: tesseract, hypercube, 4D slice viewer, Planilandia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#3a1530;--ink:#fff3ec;--soft:#e9c3bd;--coral:#ef7d68;--mint:#8ff0d8;--deep:#280d22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+#stage{position:relative;height:min(62vh,640px);min-height:400px;background:var(--coral);overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+h1{position:absolute;z-index:1;left:max(4vw,16px);right:16px;top:18px;margin:0;color:#3a1530;font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;max-width:14em;pointer-events:none}
+#say{position:absolute;z-index:1;left:max(4vw,16px);right:max(4vw,16px);bottom:14px;margin:0;pointer-events:none}
+#say span{display:inline-block;background:var(--deep);padding:8px 14px;border-radius:10px;max-width:40em;line-height:1.4}
+.band{padding:24px max(4vw,16px)}.in{max-width:1100px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:8px 16px;border:2px solid #8b5570;border-radius:10px;background:none;color:var(--ink);font:500 16px Outfit,system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--deep)}
+#play{background:var(--coral);border-color:var(--coral);color:var(--deep)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 32px;margin-top:18px}
+label{display:block;font-weight:500}label small{display:flex;justify-content:space-between;color:var(--soft);font-size:14px;font-weight:400}
+input{width:100%;height:44px;margin:0;display:block;accent-color:var(--mint)}
+#flat{background:var(--coral);color:#2b0f24}
+h2{font-size:clamp(25px,3.4vw,36px);line-height:1.1;margin:0 0 12px}p{margin:0 0 12px;max-width:62ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 48px;align-items:center}
+svg{width:100%;display:block}svg text{font:500 20px Outfit,system-ui,sans-serif;fill:#2b0f24}
+h3{margin:0 0 4px;font-size:20px;color:var(--mint)}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="stage"><h1>Algo de cuatro dimensiones entra a tu sala</h1><p id="say" aria-live="off"><span id="msg">Preparando la sala…</span></p></div>
+<section class="band"><div class="in">
+<div class="row" id="modes"></div>
+<div class="row" id="shapes" style="margin-top:12px"></div>
+<div id="ctl">
+<label id="lw" for="w"><span id="wn">Posición en la cuarta dimensión</span><input id="w" type="range" min="0" max="1000" value="380"><small><span id="wa"></span><span id="wb"></span></small></label>
+<label id="lr" for="r">Giro en 4D<input id="r" type="range" min="0" max="1000" value="700"><small><span>Entra de cara</span><span>Entra de esquina</span></small></label>
+</div>
+<div class="row" style="margin-top:14px"><button id="play">Pausa</button><button id="view">Centrar la vista</button></div>
+</div></section>
+<section class="band" id="flat"><div class="in two">
+<div><h2>Imagina que vives en una hoja de papel</h2>
+<p>Una pelota atraviesa tu hoja. Tú no puedes mirar hacia arriba, así que nunca ves una pelota: ves un punto que crece hasta ser un círculo, se encoge y desaparece.</p>
+<p>En la sala pasa lo mismo con una dimensión más. Solo ves la rebanada 3D que toca tu espacio. El dibujo sigue al primer deslizador.</p></div>
+<svg id="paper" viewBox="0 0 520 250" role="img" aria-label="Una pelota atraviesa una hoja; a la derecha, el círculo que vería un habitante de la hoja">
+<text x="20" y="24">Desde fuera</text><text x="300" y="24">En la hoja</text>
+<path d="M20 150 70 115H250L200 150Z" fill="#fff3ec"/><circle id="ball" cx="135" cy="132" r="46" fill="#3a1530"/><path id="front" d="M20 150 70 115H250L200 150Z" fill="#fff3ec" opacity=".78"/><ellipse id="cut" cx="135" cy="132" fill="#177e6c"/>
+<rect x="300" y="42" width="200" height="190" fill="#fff3ec"/><circle id="disc" cx="400" cy="137" fill="#177e6c"/></svg>
+</div></section>
+<section class="band"><div class="in two" style="align-items:start">
+<div><h3>¿Existe de verdad?</h3><p>La matemática de esta sala es exacta, pero nadie ha observado una cuarta dimensión del espacio. Algunas teorías, como la de cuerdas, proponen dimensiones extra; siguen sin comprobarse.</p></div>
+<div><h3>¿No era el tiempo?</h3><p>En la relatividad, el tiempo es la cuarta dimensión del espacio-tiempo. No es lo que ves aquí: por el tiempo no puedes ir y volver. Aquí imaginamos otra dirección del espacio, además de ancho, alto y fondo.</p></div>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i), T=window.THREE;
+const MODES={slice:'Atraviesa la sala',box:'Escapa de la caja',shadow:'Ver su sombra'};
+const NAMES={cube:'Hipercubo',ball:'Hiperesfera',c24:'24 celdas',c16:'16 celdas',c5:'5 celdas'};
+const S={mode:'slice',shape:'cube',w:.38,r:.7,play:!matchMedia('(prefers-reduced-motion:reduce)').matches,yaw:.45,pitch:.2};
+const R4=1.3; // radio 4D de las figuras
+let dir=1;
+
+// --- Figuras 4D: vértices, aristas y celdas (dirección normal de cada celda) ---
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2],a[3]-b[3]);
+const signs=[...Array(16)].map((_,i)=>[0,1,2,3].map(k=>i>>k&1?1:-1));
+const axes=[0,1,2,3].flatMap(k=>[1,-1].map(s=>[0,1,2,3].map(j=>j===k?s:0)));
+const pairs=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(const a of[1,-1])for(const b of[1,-1]){const v=[0,0,0,0];v[i]=a;v[j]=b;pairs.push(v)}
+const q=1/Math.sqrt(5),simplex=[[1,1,1,-q],[1,-1,-1,-q],[-1,1,-1,-q],[-1,-1,1,-q],[0,0,0,4*q]];
+function poly(V,N){
+  const k=R4/Math.hypot(...V[0]);V=V.map(v=>v.map(x=>x*k));
+  let m=1e9;const E=[];
+  V.forEach((a,i)=>V.forEach((b,j)=>{if(j>i)m=Math.min(m,dist(a,b))}));
+  V.forEach((a,i)=>V.forEach((b,j)=>{if(j>i&&dist(a,b)<m+1e-6)E.push([i,j])}));
+  const C=N.map(n=>{const h=Math.max(...V.map(v=>dot(n,v)));return{n,on:V.map(v=>dot(n,v)>h-1e-6)}});
+  return{V,E,C};
+}
+const P={cube:poly(signs,axes),c16:poly(axes,signs),c24:poly(pairs,[...axes,...signs.map(v=>v.map(x=>x/2))]),c5:poly(simplex,simplex.map(v=>v.map(x=>-x)))};
+const A=[Math.PI/4,Math.atan(1/Math.SQRT2),Math.PI/6]; // a r=1, una esquina del hipercubo apunta a w
+function turn(v,t){v=[...v];for(let k=0;k<3;k++){const a=A[k]*t,c=Math.cos(a),s=Math.sin(a),x=v[k],w=v[3];v[k]=c*x-s*w;v[3]=s*x+c*w}return v}
+
+// Corta la figura con nuestro espacio (w = c). Devuelve un polígono por celda.
+function slice(p,t,c){
+  const V=p.V.map(v=>turn(v,t)),X=[];c+=1.3e-5;
+  for(const[i,j]of p.E){const a=V[i],b=V[j],da=a[3]-c,db=b[3]-c;if(da*db<0){const u=da/(da-db);X.push({i,j,p:[0,1,2].map(k=>a[k]+u*(b[k]-a[k]))})}}
+  return p.C.map((cell,id)=>{
+    const pts=X.filter(x=>cell.on[x.i]&&cell.on[x.j]).map(x=>x.p);if(pts.length<3)return null;
+    const n=new T.Vector3(...turn(cell.n,t));if(n.length()<1e-6)return null;n.normalize();
+    const m=[0,1,2].map(k=>pts.reduce((s,q)=>s+q[k],0)/pts.length);
+    const u=new T.Vector3(Math.abs(n.x)<.8?1:0,Math.abs(n.x)<.8?0:1,0).cross(n).normalize(),v=n.clone().cross(u);
+    const ang=q=>{const d=new T.Vector3(q[0]-m[0],q[1]-m[1],q[2]-m[2]);return Math.atan2(d.dot(v),d.dot(u))};
+    return{id,n,pts:pts.map(q=>[ang(q),q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])};
+  }).filter(Boolean);
+}
+
+function start(saved){
+  for(const k in S)if(typeof saved[k]===typeof S[k])S[k]=saved[k];
+  let R;try{R=new T.WebGLRenderer({antialias:true})}catch(e){$('msg').textContent='Tu navegador no pudo abrir la vista 3D. Prueba en Safari o Chrome actualizado.';return}
+  const stage=$('stage'),el=R.domElement;stage.prepend(el);
+  R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene();scene.background=new T.Color('#ef7d68');
+  const cam=new T.PerspectiveCamera(42,1,.1,60);
+  scene.add(new T.HemisphereLight('#fff0e6','#8a4560',.72));
+  const sun=new T.DirectionalLight('#fff1d8',.75);sun.position.set(3.5,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});sun.shadow.bias=-.0008;sun.shadow.normalBias=.02;scene.add(sun);
+  const mat=(c,o)=>new T.MeshStandardMaterial({color:c,roughness:.85,...o});
+  const add=(g,m,x,y,z)=>{const o=new T.Mesh(g,typeof m==='string'?mat(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o};
+  const box=(w,h,d,c,x,y,z)=>add(new T.BoxGeometry(w,h,d),c,x,y,z), cyl=(a,b,h,c,x,y,z)=>add(new T.CylinderGeometry(a,b,h,40),c,x,y,z);
+  // La sala
+  const flat=(w,h,c,x,y,z)=>{const o=add(new T.PlaneGeometry(w,h),c,x,y,z);o.castShadow=false;return o};
+  flat(40,20,'#ef7d68',0,10,-3.4);flat(40,30,'#7a3550',0,0,8).rotation.x=-Math.PI/2;
+  box(40,.22,.06,'#ffd9c9',0,.11,-3.36);
+  cyl(2.15,2.15,.04,'#ffd9c9',0,.02,0);cyl(1.75,1.75,.05,'#d95d5a',0,.025,0);
+  box(3.6,.45,1.15,'#24606b',-.4,.42,-2.6);box(3.6,.95,.35,'#1f5560',-.4,.95,-3.1);
+  for(const x of[-2.3,1.5])box(.35,.8,1.2,'#1f5560',x,.55,-2.6);
+  for(const[x,c]of[[-1.6,'#ffc46b'],[.8,'#ffd9c9']]){const o=box(.6,.55,.2,c,x,.92,-2.72);o.rotation.x=-.25}
+  box(1.5,1.9,.08,'#fff3ec',-.4,2.75,-3.35);box(1.3,1.7,.09,'#9fd8dc',-.4,2.75,-3.34);box(.06,1.7,.12,'#fff3ec',-.4,2.75,-3.33);
+  cyl(.28,.32,.05,'#3a1530',2.7,.03,-2.6);cyl(.03,.03,2.2,'#3a1530',2.7,1.1,-2.6);cyl(.24,.42,.5,mat('#ffe2a8',{emissive:'#ffb75a',emissiveIntensity:.55}),2.7,2.35,-2.6);
+  cyl(.32,.24,.55,'#fff3ec',-3.3,.28,-2.4);
+  for(let i=0;i<9;i++){const o=add(new T.SphereGeometry(.5,16,10),i%2?'#2f8a63':'#256f55',-3.3,1.2,-2.4);o.scale.set(.2,1.2,.07);o.rotation.set(Math.sin(i*2.4)*.55,i*.7,Math.cos(i*2.4)*.55);o.position.x+=-Math.cos(i*2.4)*.3;o.position.z+=Math.sin(i*2.4)*.3}
+
+  // Lo que viene de 4D
+  const H=1.75,COL=['#8ff0d8','#ffe08a','#fff3ec','#6cc6e8','#ff9fb4','#b8a2f2','#ffc46b','#5fd0a8'].map(c=>new T.Color(c));
+  const solid=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.45,side:T.DoubleSide}));
+  const rim=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#3a1530'}));
+  solid.castShadow=true;solid.frustumCulled=rim.frustumCulled=false;solid.position.y=rim.position.y=H;scene.add(solid,rim);
+  const orb=add(new T.SphereGeometry(1,64,40),mat('#8ff0d8',{roughness:.35}),0,H,0);
+  const cage=new T.Group();scene.add(cage);cage.position.set(-1,.85,.2);
+  {const g=new T.BoxGeometry(1.3,1.3,1.3);cage.add(new T.Mesh(g,new T.MeshStandardMaterial({color:'#dff8ff',transparent:true,opacity:.2,depthWrite:false})),new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:'#3a1530'})))}
+  const ghost=new T.Mesh(new T.SphereGeometry(.42,20,12),new T.MeshBasicMaterial({color:'#3a1530',wireframe:true,transparent:true,opacity:.22}));scene.add(ghost);
+  const bars=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,10),mat('#8ff0d8',{roughness:.4}),96),dots=new T.InstancedMesh(new T.SphereGeometry(1,16,12),mat('#fff3ec'),24);
+  for(const o of[bars,dots]){o.castShadow=true;o.frustumCulled=false;o.position.y=H;scene.add(o)}
+
+  function drawSlice(c){
+    const f=slice(P[S.shape],S.r,c),p=[],n=[],k=[],l=[];
+    for(const{id,n:N,pts}of f){const co=COL[id%8];pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];l.push(...a,...b);if(i>0&&i<pts.length-1)for(const v of[pts[0],a,b]){p.push(...v);n.push(N.x,N.y,N.z);k.push(co.r,co.g,co.b)}})}
+    solid.geometry.dispose();rim.geometry.dispose();
+    const g=solid.geometry=new T.BufferGeometry(),F=a=>new T.Float32BufferAttribute(a,3);g.setAttribute('position',F(p));g.setAttribute('normal',F(n));g.setAttribute('color',F(k));
+    (rim.geometry=new T.BufferGeometry()).setAttribute('position',F(l));solid.visible=rim.visible=f.length>0;return f.length;
+  }
+  const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0);
+  function drawShadow(a){
+    const c=Math.cos(a),s=Math.sin(a),p=P[S.shape];
+    const V=p.V.map(v=>{const[x,y,z,w]=turn(v,S.r),X=c*x-s*w,W=s*x+c*w,d=2.6/(2.6-W);return{v:new T.Vector3(X*d,y*d,z*d).multiplyScalar(.85),d}});
+    p.E.forEach(([i,j],k)=>{const a=V[i].v,b=V[j].v,e=b.clone().sub(a),L=e.length(),t=.022*(V[i].d+V[j].d)/2;Q.setFromUnitVectors(Y,e.divideScalar(L||1));bars.setMatrixAt(k,M.compose(a.clone().add(b).multiplyScalar(.5),Q,new T.Vector3(t,L,t)))});
+    V.forEach((o,k)=>{const t=.05*o.d;dots.setMatrixAt(k,M.compose(o.v,Q.identity(),new T.Vector3(t,t,t)))});
+    bars.count=p.E.length;dots.count=V.length;bars.instanceMatrix.needsUpdate=dots.instanceMatrix.needsUpdate=true;
+  }
+  let dirty=true,last=0,said='';
+  function draw(){
+    const m=S.mode,ball=S.shape==='ball';let t='',u=(S.w*2-1)*1.45;
+    solid.visible=rim.visible=orb.visible=ghost.visible=false;cage.visible=m==='box';bars.visible=dots.visible=m==='shadow';
+    if(m==='slice'){
+      let n=0;
+      if(ball){const r=Math.sqrt(Math.max(0,R4*R4-u*u));orb.visible=r>.01;orb.scale.setScalar(Math.max(r,.01));orb.position.set(0,H,0);n=r>.01?1:0}else n=drawSlice(u);
+      t=!n?'No ves nada: sigue ahí, pero fuera de tu espacio.':ball?'Ves una esfera que cambia de tamaño sola.':`Ves un sólido de ${n} caras. Es solo una rebanada de la figura completa.`;
+    }else if(m==='box'){
+      const k=S.w,w=k<.35?k/.35*.6:k>.65?(1-k)/.35*.6:.6,e=Math.min(1,Math.max(0,(k-.35)/.3)),x=-1+2.4*e*e*(3-2*e),r=Math.sqrt(Math.max(0,.42*.42-w*w));
+      orb.visible=r>.01;orb.scale.setScalar(Math.max(r,.01));orb.position.set(x,.85,.2);ghost.visible=!orb.visible;ghost.position.copy(orb.position);u=w/.42*R4*(k<.5?-1:1);
+      t=orb.visible?(k<.02?'La pelota está encerrada: la caja no tiene puerta.':k<.5?'Se aleja por la cuarta dimensión. Por eso la ves encogerse.':k>.98?'Está afuera y la caja nunca se abrió.':'Regresa a tu espacio, ahora fuera de la caja.'):'Ya no está en tu espacio. La malla marca por dónde pasa, sin tocar las paredes.';
+    }else{drawShadow(S.w*Math.PI*2);t='Es la sombra 3D de la figura completa. Parece voltearse por dentro, pero solo está girando.'}
+    if(t!==said)$('msg').textContent=said=t;
+    const y=132-u*50,r=Math.sqrt(Math.max(0,46*46-(u*50)**2));$('ball').setAttribute('cy',y);
+    $('front').setAttribute('visibility',y>132?'visible':'hidden');
+    $('cut').setAttribute('rx',r);$('cut').setAttribute('ry',r*.22);$('disc').setAttribute('r',r*1.5);
+    const asp=cam.aspect,D=asp<.8?9.6:asp<1.2?8.2:7.4;
+    cam.position.set(Math.sin(S.yaw)*Math.cos(S.pitch)*D,1.75+Math.sin(S.pitch)*D,Math.cos(S.yaw)*Math.cos(S.pitch)*D);cam.lookAt(0,1.85,0);
+    R.render(scene,cam);
+  }
+  function ui(){
+    const press=(id,k)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+    press('modes',S.mode);press('shapes',S.shape);$('shapes').hidden=$('lr').hidden=S.mode==='box';
+    document.querySelector('[data-k=ball]').hidden=S.mode==='shadow';$('lr').hidden=S.mode==='box'||S.shape==='ball';
+    const L={slice:['Posición en la cuarta dimensión','Aún no llega','Ya pasó'],box:['Viaje de la pelota','Dentro de la caja','Afuera'],shadow:['Rotación en 4D','Inicio','Vuelta completa']}[S.mode];
+    ['wn','wa','wb'].forEach((i,k)=>$(i).textContent=L[k]);$('w').value=S.w*1000;$('r').value=S.r*1000;$('play').textContent=S.play?'Pausa':'Reproducir';dirty=true;
+  }
+  const mk=(id,o,f)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');$(id).onclick=e=>{const k=e.target.dataset.k;if(k){f(k);ui()}}};
+  mk('modes',MODES,k=>{S.mode=k;S.w=k==='slice'?.3:0;dir=1;if(k==='shadow'&&S.shape==='ball')S.shape='cube'});mk('shapes',NAMES,k=>S.shape=k);
+  $('w').oninput=e=>{S.w=e.target.value/1000;S.play=false;$('play').textContent='Reproducir';dirty=true};
+  $('r').oninput=e=>{S.r=e.target.value/1000;dirty=true};
+  $('play').onclick=()=>{S.play=!S.play;ui()};$('view').onclick=()=>{S.yaw=.45;S.pitch=.2;dirty=true};
+  let grab=null;
+  el.onpointerdown=e=>{grab=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!grab)return;S.yaw=Math.max(-1.1,Math.min(1.1,S.yaw-(e.clientX-grab[0])*.006));S.pitch=Math.max(.02,Math.min(.9,S.pitch+(e.clientY-grab[1])*.005));grab=[e.clientX,e.clientY];dirty=true};
+  el.onpointerup=el.onpointercancel=()=>grab=null;
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true};
+  const ro=new ResizeObserver(size);ro.observe(stage);size();ui();
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    if(S.play){
+      if(S.mode==='shadow')S.w=(S.w+dt/14)%1;else{S.w+=dir*dt/9;if(S.w>=1){S.w=1;dir=-1}if(S.w<=0){S.w=0;dir=1}}
+      $('w').value=S.w*1000;dirty=true;
+    }
+    if(dirty){dirty=false;draw()}requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.claude?.hot?.snapshot(()=>({...S}));
+}
+if(!T)$('msg').textContent='No se pudo cargar la vista 3D. Revisa tu conexión y recarga.';
+else window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d||{})):start(window.claude?.hot?.data??{});
+}</script></body></html>
